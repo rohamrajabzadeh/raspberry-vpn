@@ -1,0 +1,20 @@
+# Build output
+/bin/
+/dist/
+web/node_modules/
+web/dist/
+web/*.tsbuildinfo
+
+# Development tools and mock state
+/.tools/
+/.dev/
+
+# Local notes and editor/OS files
+/.claude/
+.DS_Store
+*.log
+*.db
+
+# The private predecessor project kept beside the repo; never published
+/RasberryVPN-old/
+/packaging/
