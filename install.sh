@@ -29,7 +29,6 @@ XRAY_SHA256_amd64="445353d406081585a5e2958ed05372e3bf90ec6e4301d5ae7177231bb5540
 CONFIG=/etc/resberry/config.yaml
 DATA_DIR=/var/lib/resberry
 STATE="$DATA_DIR/install-state"
-BACKUP_DIR="$DATA_DIR/install-backup"
 LOG=/var/log/resberry-install.log
 BIN_DIR=/usr/local/bin
 SBIN_DIR=/usr/local/sbin
