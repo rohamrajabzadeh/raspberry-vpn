@@ -35,7 +35,7 @@ BIN_DIR=/usr/local/bin
 SBIN_DIR=/usr/local/sbin
 
 # Settings (flags or environment). Empty means "ask, or pick a default".
-VERSION="${RESBERRY_VERSION:-}"
+RELEASE_TAG="${RESBERRY_VERSION:-}"
 ADMIN_USER="${RESBERRY_ADMIN_USER:-}"
 ADMIN_PASS="${RESBERRY_ADMIN_PASS:-}"
 WIFI_SSID="${RESBERRY_WIFI_SSID:-}"
@@ -210,7 +210,7 @@ parse_args() {
       --port) PANEL_PORT=${2:?--port needs a value}; shift ;;
       --ap-interface) AP_IFACE=${2:?--ap-interface needs a value}; shift ;;
       --ap-address) AP_ADDRESS=${2:?--ap-address needs a value}; shift ;;
-      --version) VERSION=${2:?--version needs a value}; shift ;;
+      --version) RELEASE_TAG=${2:?--version needs a value}; shift ;;
       --local-dir) LOCAL_DIR=${2:?--local-dir needs a value}; shift ;;
       -h|--help) usage; exit 0 ;;
       --pass|--admin-pass|--wifi-pass|--password)
@@ -241,12 +241,14 @@ preflight_system() {
     esac
   fi
 
+  # os-release is read in a subshell: sourcing it here would overwrite this
+  # script's own variables (it defines VERSION, ID, NAME, ...).
   OS_NAME="unknown"
+  local os_ids=""
   if [ -r /etc/os-release ]; then
-    # shellcheck disable=SC1091
-    . /etc/os-release
-    OS_NAME="${PRETTY_NAME:-$ID}"
-    case " ${ID:-} ${ID_LIKE:-} " in
+    OS_NAME="$(. /etc/os-release 2>/dev/null; printf '%s' "${PRETTY_NAME:-${ID:-unknown}}")"
+    os_ids="$(. /etc/os-release 2>/dev/null; printf ' %s %s ' "${ID:-}" "${ID_LIKE:-}")"
+    case "$os_ids" in
       *" debian "*|*" ubuntu "*|*" raspbian "*) ;;
       *) warn "$OS_NAME is not a tested distribution; continuing because apt and systemd are present" ;;
     esac
@@ -430,11 +432,11 @@ download_all() {
   fi
 
   local base asset sb_sha xr_sha xr_arch
-  if [ -n "$VERSION" ]; then base="https://github.com/$REPO/releases/download/$VERSION"
+  if [ -n "$RELEASE_TAG" ]; then base="https://github.com/$REPO/releases/download/$RELEASE_TAG"
   else base="https://github.com/$REPO/releases/latest/download"; fi
   asset="resberryd-linux-$ARCH"
 
-  say "Downloading Resberry VPN (${VERSION:-latest release})"
+  say "Downloading Resberry VPN (${RELEASE_TAG:-latest release})"
   fetch "$base/$asset" "$TMP/resberryd" || die "could not download $base/$asset"
   fetch "$base/SHA256SUMS" "$TMP/SHA256SUMS" || die "could not download the release checksums"
   local want
