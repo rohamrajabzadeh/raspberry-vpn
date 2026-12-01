@@ -226,6 +226,9 @@ func TestManagerXrayWriteFailureRestoresSingbox(t *testing.T) {
 		t.Fatalf("first apply: %v", err)
 	}
 	goodSB := r.read("conf/sing-box.json")
+	// The fake Clash API answers before the fake engine has written its start
+	// marker, so wait for the engine to be really up before counting starts.
+	r.loaded("sing-box", goodSB)
 	startsBefore := r.starts("sing-box")
 
 	// Make xray.json unwritable: its temp file's name is taken by a directory.
@@ -271,6 +274,10 @@ func TestManagerStartAllAndRestart(t *testing.T) {
 	if err := r.m.Apply(r.ctx, in); err != nil {
 		t.Fatalf("apply: %v", err)
 	}
+	// Both fake engines must have written their start markers before counting.
+	mustWait(t, 5*time.Second, "both engines to start", func() bool {
+		return r.starts("sing-box") >= 1 && r.starts("xray") >= 1
+	})
 	sb, xr := r.starts("sing-box"), r.starts("xray")
 
 	// Already running: StartAll must leave both processes alone.
